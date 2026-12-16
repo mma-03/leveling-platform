@@ -38,6 +38,8 @@
 
 #define SERVO_MOUNT_DIRECTION (-1.0f) // servo shaft points right: its + direction is opposite to the IMU's
 #define PRINT_EVERY_N_PASSES 10
+#define I2C_SCAN_TRIALS 1
+#define I2C_SCAN_TIMEOUT_MS 5
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -109,6 +111,16 @@ int main(void)
   /* USER CODE BEGIN 2 */
   serial_init();
   servo_init();
+
+  // Temporary bus scan
+  serial_printf("Scanning I2C bus...\r\n");
+  for (uint8_t addr = 1; addr <= 127; addr++) {
+    if (HAL_I2C_IsDeviceReady(&hi2c1, addr << 1, I2C_SCAN_TRIALS, I2C_SCAN_TIMEOUT_MS) == HAL_OK) {
+      serial_printf("0x%02X\r\n", addr);
+    }
+  }
+  serial_printf("Scan done.\r\n");
+
   if (!imu_init()) {
     serial_printf("Error initializing IMU\r\n");
     while(1);
