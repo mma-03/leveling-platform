@@ -4,6 +4,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#define OLED_WIDTH_PX 128
+#define OLED_HEIGHT_PX 64
+
 bool oled_init(void);
 void oled_clear(void);
 void oled_set_pixel(uint8_t x, uint8_t y);

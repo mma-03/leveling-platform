@@ -56,11 +56,14 @@ static bool oled_send_commands(uint8_t *bytes, uint16_t length);
 static bool oled_send_data(uint8_t *bytes, uint16_t length);
 ```
 
-
 ## Decisions
 - I2C bus raised to 400 kHz (Fast Mode), so a single page takes about 3 ms instead of 11.5 ms.
 - The display refreshes 5 times a second (every 20 loop passes at 10 ms per pass), and only the page holding the angle is sent, so updates fit inside the 10 ms control loop.
 - Off-screen pixels are ignored (clipping). Clamping would write a pixel where the caller never asked for it, and writing outside the 1024 byte framebuffer would cause a memory error.
 - oled_update_page returns false for an invalid page number (outside 0-7).
 - oled_init failure: main keeps a bool for whether the display started. If it didn't main reports the error once at startup and then skips all display updates.
+
+## Test Results
+- Verified a border around all four edges and an 8 x 8 square in the top-left corner. Orientation is correct, no noise left over from the OLED's RAM.
+
 

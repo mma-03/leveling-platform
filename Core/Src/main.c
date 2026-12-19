@@ -127,6 +127,31 @@ int main(void)
     serial_printf("Display not found, continuing without it.\r\n");
   }
 
+  if (display_ready) {
+    // temporary test:
+    // draw a border
+    oled_clear();
+    for (int x = 0; x < OLED_WIDTH_PX; x++) {
+      oled_set_pixel(x, 0);
+      oled_set_pixel(x, OLED_HEIGHT_PX - 1);
+    }
+
+    for (int y = 0; y < OLED_HEIGHT_PX; y++) {
+      oled_set_pixel(0, y);
+      oled_set_pixel(OLED_WIDTH_PX - 1, y);
+    }
+    // draw a 8x8 px square in the top-left
+    for (int x = 0; x <= 7; x++) {
+      for (int y = 0; y <= 7; y++) {
+        oled_set_pixel(x, y);
+      }
+    }
+
+    if (!oled_update()) {
+      serial_printf("Error updating display\r\n");
+    }
+  }
+
   if (!imu_init()) {
     serial_printf("Error initializing IMU\r\n");
     while(1);

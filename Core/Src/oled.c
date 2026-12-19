@@ -1,8 +1,7 @@
 #include "oled.h"
 #include "main.h"
+#include <string.h>
 
-#define OLED_WIDTH_PX 128
-#define OLED_HEIGHT_PX 64
 #define OLED_PAGE_HEIGHT_PX 8
 #define OLED_PAGE_COUNT (OLED_HEIGHT_PX / OLED_PAGE_HEIGHT_PX)
 #define OLED_BUFFER_SIZE (OLED_WIDTH_PX * OLED_PAGE_COUNT)
@@ -45,14 +44,37 @@ bool oled_init(void) {
 }
 
 void oled_clear(void) {
-
+    memset(s_framebuffer, 0, sizeof(s_framebuffer)); // every pixel off
 }
 
 void oled_set_pixel(uint8_t x, uint8_t y) {
+    // clipping
+    // if x or y is off the screen, return
+    if (x >= OLED_WIDTH_PX || y >= OLED_HEIGHT_PX) {
+        return;
+    }
 
+    // find the byte
+    uint16_t byte_index = (y / OLED_PAGE_HEIGHT_PX) * OLED_WIDTH_PX + x;
+
+    // find the bit
+    uint8_t bit = y % OLED_PAGE_HEIGHT_PX;
+
+    // turn that bit on without changing the rest
+    s_framebuffer[byte_index] |= 0x01 << bit;
 }
 
 bool oled_update(void) {
+    // set write range to whole screen
+    uint8_t write_range[] = {
+        OLED_CMD_SET_COL_RANGE, 0, OLED_WIDTH_PX - 1,
+        OLED_CMD_SET_PAGE_RANGE, 0, OLED_PAGE_COUNT - 1 
+    };
+    // send commands + the whole framebuffer
+    if (!oled_send_commands(write_range, sizeof(write_range)) || !oled_send_data(s_framebuffer, OLED_BUFFER_SIZE)) {
+        return false;
+    }
+
     return true;
 }
 
