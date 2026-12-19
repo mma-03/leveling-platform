@@ -1,0 +1,13 @@
+#ifndef OLED_H
+#define OLED_H
+
+#include <stdint.h>
+#include <stdbool.h>
+
+bool oled_init(void);
+void oled_clear(void);
+void oled_set_pixel(uint8_t x, uint8_t y);
+bool oled_update(void);
+bool oled_update_page(uint8_t page_number);
+
+#endif

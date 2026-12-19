@@ -64,4 +64,3 @@ static bool oled_send_data(uint8_t *bytes, uint16_t length);
 - oled_update_page returns false for an invalid page number (outside 0-7).
 - oled_init failure: main keeps a bool for whether the display started. If it didn't main reports the error once at startup and then skips all display updates.
 
-

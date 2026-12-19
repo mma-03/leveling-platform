@@ -26,6 +26,7 @@
 #include "imu.h"
 #include "tick.h"
 #include "button.h"
+#include "oled.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -120,6 +121,11 @@ int main(void)
     }
   }
   serial_printf("Scan done.\r\n");
+
+  bool display_ready = oled_init();
+  if (!display_ready) {
+    serial_printf("Display not found, continuing without it.\r\n");
+  }
 
   if (!imu_init()) {
     serial_printf("Error initializing IMU\r\n");
