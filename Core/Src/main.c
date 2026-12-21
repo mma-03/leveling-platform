@@ -131,8 +131,8 @@ int main(void)
     
     oled_clear();
     
-    // draw '4' at page 0, x = 0
-    oled_draw_char(0, 0, '4');
+    // test: 
+    oled_draw_string(0, 0, "Tilt: -12.3");
 
     if (!oled_update()) {
       serial_printf("Error updating display\r\n");

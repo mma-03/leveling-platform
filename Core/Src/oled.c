@@ -14,6 +14,7 @@
 #define OLED_CMD_SET_PAGE_RANGE 0x22
 #define OLED_GLYPH_WIDTH_PX 5
 #define OLED_GLYPH_INDEX_SPACE 0 // entry 0 in s_font is the space, used for unknown characters
+#define OLED_CHAR_SPACING_PX 1
 
 typedef struct {
     char    c; // which character this is
@@ -124,6 +125,16 @@ void oled_draw_char(uint8_t page, uint8_t x, char c) {
             return;
         }
         s_framebuffer[byte_index + i] = columns[i];
+    }
+}
+
+void oled_draw_string(uint8_t page, uint8_t x, const char *str) {
+    for(int i = 0; str[i] != '\0'; i++) {
+        oled_draw_char(page, x, str[i]);
+        x += OLED_GLYPH_WIDTH_PX + OLED_CHAR_SPACING_PX;
+        if (x >= OLED_WIDTH_PX) {
+            return;
+        }
     }
 }
 
