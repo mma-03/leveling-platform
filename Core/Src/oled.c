@@ -12,6 +12,44 @@
 #define OLED_CONTROL_DATA 0x40
 #define OLED_CMD_SET_COL_RANGE 0x21
 #define OLED_CMD_SET_PAGE_RANGE 0x22
+#define OLED_GLYPH_WIDTH_PX 5
+#define OLED_GLYPH_INDEX_SPACE 0 // entry 0 in s_font is the space, used for unknown characters
+
+typedef struct {
+    char    c; // which character this is
+    uint8_t columns[OLED_GLYPH_WIDTH_PX]; // 5 column bytes, bit 0 = top row
+} oled_glyph_t;
+
+/* 
+5x7 font table for the characters the OLED display needs
+The glyph data below was generated for this project with AI (Claude), 
+each character was drawn as a 5x7 pixel grid and converted to column bytes.
+
+It is not copied from any existing font.
+
+Everything else in this module (lookup, drawing, framebuffer and I2C driver logic) is my own work.
+*/
+static const oled_glyph_t s_font[] = {
+    {' ', {0x00, 0x00, 0x00, 0x00, 0x00}},
+    {'-', {0x00, 0x08, 0x08, 0x08, 0x00}},
+    {'.', {0x00, 0x60, 0x60, 0x00, 0x00}},
+    {':', {0x00, 0x36, 0x36, 0x00, 0x00}},
+    {'0', {0x3E, 0x51, 0x49, 0x45, 0x3E}},
+    {'1', {0x00, 0x42, 0x7F, 0x40, 0x00}},
+    {'2', {0x42, 0x61, 0x51, 0x49, 0x46}},
+    {'3', {0x21, 0x41, 0x45, 0x4B, 0x31}},
+    {'4', {0x18, 0x14, 0x12, 0x7F, 0x10}},
+    {'5', {0x27, 0x45, 0x45, 0x45, 0x39}},
+    {'6', {0x3C, 0x4A, 0x49, 0x49, 0x30}},
+    {'7', {0x01, 0x71, 0x09, 0x05, 0x03}},
+    {'8', {0x36, 0x49, 0x49, 0x49, 0x36}},
+    {'9', {0x06, 0x49, 0x49, 0x29, 0x1E}},
+    {'T', {0x01, 0x01, 0x7F, 0x01, 0x01}},
+    {'i', {0x00, 0x44, 0x7D, 0x40, 0x00}},
+    {'l', {0x00, 0x41, 0x7F, 0x40, 0x00}},
+    {'t', {0x04, 0x3F, 0x44, 0x40, 0x20}},
+};
+// End of generated font data
 
 static uint8_t s_framebuffer[OLED_BUFFER_SIZE];
 
@@ -23,6 +61,16 @@ static bool oled_send_commands(uint8_t *bytes, uint16_t length) {
 
 static bool oled_send_data(uint8_t *bytes, uint16_t length) {
     return (HAL_I2C_Mem_Write(&hi2c1, OLED_ADDRESS_SHIFTED, OLED_CONTROL_DATA, I2C_MEMADD_SIZE_8BIT, bytes, length, OLED_TIMEOUT_MS) == HAL_OK);
+}
+
+static const uint8_t * oled_font_lookup(char c) {
+    int glyph_count = sizeof(s_font) / sizeof(s_font[0]); // total size / size of one
+    for (int i = 0; i < glyph_count; i++) {
+        if (c == s_font[i].c) {
+            return s_font[i].columns;
+        }
+    }
+    return s_font[OLED_GLYPH_INDEX_SPACE].columns; // unknown characters give ' ' (space)
 }
 
 bool oled_init(void) {
@@ -62,6 +110,21 @@ void oled_set_pixel(uint8_t x, uint8_t y) {
 
     // turn that bit on without changing the rest
     s_framebuffer[byte_index] |= 0x01 << bit;
+}
+
+void oled_draw_char(uint8_t page, uint8_t x, char c) {
+    if (page >= OLED_PAGE_COUNT) {
+        return;
+    }
+    const uint8_t *columns = oled_font_lookup(c);
+    uint16_t byte_index = (page * OLED_WIDTH_PX + x);
+    
+    for (int i = 0; i < OLED_GLYPH_WIDTH_PX; i++) {
+        if (x + i >= OLED_WIDTH_PX) {
+            return;
+        }
+        s_framebuffer[byte_index + i] = columns[i];
+    }
 }
 
 bool oled_update(void) {

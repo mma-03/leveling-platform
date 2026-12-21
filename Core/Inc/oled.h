@@ -10,6 +10,7 @@
 bool oled_init(void);
 void oled_clear(void);
 void oled_set_pixel(uint8_t x, uint8_t y);
+void oled_draw_char(uint8_t page, uint8_t x, char c);
 bool oled_update(void);
 bool oled_update_page(uint8_t page_number);
 
