@@ -27,6 +27,7 @@
 #include "tick.h"
 #include "button.h"
 #include "oled.h"
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -39,8 +40,9 @@
 
 #define SERVO_MOUNT_DIRECTION (-1.0f) // servo shaft points right: its + direction is opposite to the IMU's
 #define PRINT_EVERY_N_PASSES 10
-#define I2C_SCAN_TRIALS 1
-#define I2C_SCAN_TIMEOUT_MS 5
+#define DISPLAY_EVERY_N_PASSES 20
+#define DISPLAY_TEXT_BUFFER_SIZE 16
+#define DISPLAY_PAGE 3
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -113,33 +115,12 @@ int main(void)
   serial_init();
   servo_init();
 
-  // Temporary bus scan
-  serial_printf("Scanning I2C bus...\r\n");
-  for (uint8_t addr = 1; addr <= 127; addr++) {
-    if (HAL_I2C_IsDeviceReady(&hi2c1, addr << 1, I2C_SCAN_TRIALS, I2C_SCAN_TIMEOUT_MS) == HAL_OK) {
-      serial_printf("0x%02X\r\n", addr);
-    }
-  }
-  serial_printf("Scan done.\r\n");
-
   bool display_ready = oled_init();
-  if (!display_ready) {
-    serial_printf("Display not found, continuing without it.\r\n");
-  }
-
-  // Remporary oled test
   if (display_ready) {
     oled_clear();
-    for (int i = 0; i < 8; i++) {
-      oled_draw_string(i, 0,"Tilt: -12.3");
-    }
     oled_update();
-    HAL_Delay(1000);
-    oled_clear();
-    oled_draw_string(3, 0, "8888");
-    if (!oled_update_page(3)) {
-      serial_printf("Error updating display.\r\n");
-    }
+  } else {
+    serial_printf("Display not found, continuing without it.\r\n");
   }
 
   if (!imu_init()) {
@@ -148,7 +129,8 @@ int main(void)
   }
   tick_init();
 
-  int loop_counter = 0;
+  int print_counter = 0;
+  int display_counter = 0;
 
   /* USER CODE END 2 */
 
@@ -172,8 +154,8 @@ int main(void)
 
       imu_reading_g_t reading;
       if (imu_get_reading(&reading) == false) {
-      serial_printf("Error getting reading\r\n");
-      continue;
+        serial_printf("Error getting reading\r\n");
+        continue;
       }
 
       float angle = imu_get_filtered_angle(&reading);
@@ -182,13 +164,29 @@ int main(void)
         serial_printf("Out of range.\r\n");
       }
 
-      loop_counter++;
+      print_counter++;
+      display_counter++;
 
-      if (loop_counter == PRINT_EVERY_N_PASSES) {
+      if (print_counter == PRINT_EVERY_N_PASSES) {
         serial_printf("Tilt = %f, Servo = %f\r\n", angle, servo_get_last_angle());
-        loop_counter = 0;
+        print_counter = 0;
       }
-    }
+
+      if (display_counter == DISPLAY_EVERY_N_PASSES) {
+        display_counter = 0;
+        if (display_ready) {
+          char text[DISPLAY_TEXT_BUFFER_SIZE];
+          snprintf(text, sizeof(text), "Tilt: %.1f", angle);
+          oled_clear();
+          oled_draw_string(DISPLAY_PAGE, 0, text);
+          if (!oled_update_page(DISPLAY_PAGE)) {
+            serial_printf("Error updating display.\r\n");
+            display_ready = false;
+          }
+        }
+      }
+
+    } // control loop
   }
   /* USER CODE END 3 */
 }
