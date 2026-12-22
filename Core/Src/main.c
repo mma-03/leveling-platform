@@ -127,15 +127,18 @@ int main(void)
     serial_printf("Display not found, continuing without it.\r\n");
   }
 
+  // Remporary oled test
   if (display_ready) {
-    
     oled_clear();
-    
-    // test: 
-    oled_draw_string(0, 0, "Tilt: -12.3");
-
-    if (!oled_update()) {
-      serial_printf("Error updating display\r\n");
+    for (int i = 0; i < 8; i++) {
+      oled_draw_string(i, 0,"Tilt: -12.3");
+    }
+    oled_update();
+    HAL_Delay(1000);
+    oled_clear();
+    oled_draw_string(3, 0, "8888");
+    if (!oled_update_page(3)) {
+      serial_printf("Error updating display.\r\n");
     }
   }
 

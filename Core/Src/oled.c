@@ -153,5 +153,20 @@ bool oled_update(void) {
 }
 
 bool oled_update_page(uint8_t page_number) {
+    if (page_number >= OLED_PAGE_COUNT) {
+        return false;
+    }
+
+    uint8_t write_range[] = {
+        OLED_CMD_SET_COL_RANGE, 0, OLED_WIDTH_PX - 1,
+        OLED_CMD_SET_PAGE_RANGE, page_number, page_number
+    };
+
+    uint16_t page_start = page_number * OLED_WIDTH_PX;
+
+    if (!oled_send_commands(write_range, sizeof(write_range)) || !oled_send_data(&s_framebuffer[page_start], OLED_WIDTH_PX)) {
+        return false;
+    }
+
     return true;
 }
