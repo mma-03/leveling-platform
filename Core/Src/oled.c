@@ -64,7 +64,7 @@ static bool oled_send_data(uint8_t *bytes, uint16_t length) {
     return (HAL_I2C_Mem_Write(&hi2c1, OLED_ADDRESS_SHIFTED, OLED_CONTROL_DATA, I2C_MEMADD_SIZE_8BIT, bytes, length, OLED_TIMEOUT_MS) == HAL_OK);
 }
 
-static const uint8_t * oled_font_lookup(char c) {
+static const uint8_t *oled_font_lookup(char c) {
     int glyph_count = sizeof(s_font) / sizeof(s_font[0]); // total size / size of one
     for (int i = 0; i < glyph_count; i++) {
         if (c == s_font[i].c) {

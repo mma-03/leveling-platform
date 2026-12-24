@@ -62,4 +62,16 @@ Starting with α = 0.2 which removes about 2/3 of the noise with only 50 ms of l
 ### Test Results
 - First version never started the filter (the "started" flag was set in the wrong branch), found in review and fixed.
 - Still test, 10s each: unfiltered (α = 1.0) spread = ~0.72° (+/- 0.36°), filtered (α = 0.2) spread = ~0.37° (+/- 0.19°). Most filtered readings stay within +/- 0.06° of the mean.
-- While still, the unfiltered servo command jumped between ~9 positions, with the filter, it stays at one position most of the time.
+- While still, the unfiltered servo command jumped between ~10 positions, with the filter, it stays at one position most of the time.
+
+## Stage 5: OLED
+1. The OLED shares the I2C bus with the IMU (OLED 0x3C, IMU 0x68) so they take turns in the main loop. Nothing uses the bus from an interrupt.
+2. A full screen is 1024 bytes which is ~23 ms even at 400 kHz, longer than the 10 ms loop. So only the page holding the angle is sent (128 bytes, ~3 ms).
+3. Refresh every 20 passes (5 times/sec) with its own counter.
+4. Each refresh: format the angle with snprintf ("Tilt: x.x", one decimal place since the noise is about +/- 0.2°), clear the framebuffer, draw the text, send one page.
+5. Since display is not critical, if it fails at startup or while running, report it once, and keep levelling without it.
+6. Worst-case pass: IMU read ~0.2 ms + print ~2.2 ms + OLED page ~3 ms = ~5.4 ms. Fits in 10 ms.
+
+### Test Results
+- Live tilt shown on line 4, updating about 5 times/sec and following the tilt in both directions.
+- No visible effect on levelling.
