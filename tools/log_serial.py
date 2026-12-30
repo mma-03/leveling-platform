@@ -6,7 +6,9 @@ from log_parser import parse_line
 
 with serial.Serial("COM6", 115200, timeout=1) as port:
 
-    with open("logs/run.csv", "w", newline="") as f:
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+
+    with open(f"logs/run_{stamp}.csv", "w", newline="") as f:
         start = time.monotonic()
         writer = csv.writer(f)
         writer.writerow(["time_s", "tilt", "servo"])
@@ -26,6 +28,7 @@ with serial.Serial("COM6", 115200, timeout=1) as port:
                 print(f"Tilt: {tilt:.3f}")
             else:
                 bad_lines += 1
+        print(f"Log file saved to: logs/run_{stamp}.csv")
 try:
     mean = statistics.mean(tilts)
     stdev = statistics.stdev(tilts)
