@@ -1,3 +1,6 @@
 build/
 mx.scratch
 !.settings
+tools/.venv/
+tools/logs/
+__pychache__/
